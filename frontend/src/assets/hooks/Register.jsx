@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import axios from 'axios'
 import { z } from 'zod'
 
 const registrationSchema = z.object({
@@ -32,6 +33,8 @@ const Register = () => {
   const [errors, setErrors] = useState({})
   const [submittedName, setSubmittedName] = useState('')
   const [hasSubmitted, setHasSubmitted] = useState(false)
+  const [submitError, setSubmitError] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
   const focusFirstError = useRef(false)
 
   useEffect(() => {
@@ -52,9 +55,10 @@ const Register = () => {
     setSubmittedName('')
   }
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault()
     setHasSubmitted(true)
+    setSubmitError('')
 
     const result = registrationSchema.safeParse(user)
     if (!result.success) {
@@ -66,7 +70,18 @@ const Register = () => {
     }
 
     setErrors({})
-    setSubmittedName(result.data.name)
+    setIsSubmitting(true)
+    try {
+      const response = await axios.post('/api/users', result.data)
+      setSubmittedName(response.data.name)
+    } catch (error) {
+      setSubmitError(
+        error.response?.data?.message ||
+        (error instanceof Error ? error.message : 'Could not register user.')
+      )
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return (
@@ -134,13 +149,19 @@ const Register = () => {
         <button
           className="w-full rounded-lg bg-indigo-600 px-4 py-3 font-semibold text-white transition hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
           type="submit"
+          disabled={isSubmitting}
         >
-          Register
+          {isSubmitting ? 'Registering...' : 'Register'}
         </button>
       </form>
       {submittedName && (
         <p className="mt-4 rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-800" role="status">
           Thanks, {submittedName}! Your form was submitted.
+        </p>
+      )}
+      {submitError && (
+        <p className="mt-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
+          {submitError}
         </p>
       )}
     </section>

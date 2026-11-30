@@ -11,7 +11,7 @@ const User = () => {
 
     const fetchUsers = async () => {
       try {
-        const response = await axios.get('https://jsonplaceholder.typicode.com/users', {
+        const response = await axios.get('/api/users', {
           signal: controller.signal,
         })
         setUsers(response.data)
