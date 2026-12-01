@@ -1,116 +1,116 @@
-const mongoose = require('mongoose');
 const Task = require('../models/Task');
 
-const getTasks = async (req, res) => {
+// 1. CREATE TASK (POST)
+const createTask = async (req, res, next) => {
     try {
-        const tasks = await Task.find().sort({ createdAt: -1 });
-        res.json(tasks);
+        const { title, description,status, priority } = req.body;
+
+        const task = await Task.create({
+            title,
+            description,
+            status,
+            priority
+        });
+
+        res.status(201).json({
+            msg: "Task created successfully",
+            data: task
+        });
+
     } catch (error) {
-        console.error('Could not load tasks:', error.message);
-        res.status(500).json({ message: 'Could not load tasks' });
+        next(error); // Pass the error to the error handling middleware 
     }
 };
 
-const getTask = async (req, res) => {
-    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
-        return res.status(400).json({ message: 'Invalid task id' });
-    }
 
+// 2. GET ALL TASKS (GET)
+const getTasks = async (req, res,next) => {
+    try {
+        const tasks = await Task.find({});
+
+        res.status(200).json({ data: tasks });
+
+    } catch (error) {
+        next(error)
+    }
+};
+
+
+// 3. GET TASK BY ID (GET)
+const getTaskById = async (req, res,next) => {
     try {
         const task = await Task.findById(req.params.id);
+
         if (!task) {
-            return res.status(404).json({ message: 'Task not found' });
+            return res.status(404).json({
+                msg: "No task matching ID"
+            });
         }
-        res.json(task);
+
+        res.status(200).json({ data: task });
+
     } catch (error) {
-        console.error('Could not load task:', error.message);
-        res.status(500).json({ message: 'Could not load task' });
+        next(error)
     }
 };
 
-const createTask = async (req, res) => {
-    const title = req.body && typeof req.body.title === 'string' ? req.body.title.trim() : '';
-    const description = req.body && typeof req.body.description === 'string'
-        ? req.body.description.trim()
-        : '';
 
-    if (!title) {
-        return res.status(400).json({ message: 'Task title is required' });
-    }
-
+// 4. UPDATE TASK (PUT)
+const updateTask = async (req, res,next) => {
     try {
-        const task = await Task.create({ title, description });
-        res.status(201).json(task);
-    } catch (error) {
-        console.error('Could not create task:', error.message);
-        res.status(500).json({ message: 'Could not create task' });
-    }
-};
+        const task = await Task.findByIdAndUpdate(
+            req.params.id,
+            req.body,
+            {
+                new: true,
+                runValidators: true
+            }
+        );
 
-const updateTask = async (req, res) => {
-    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
-        return res.status(400).json({ message: 'Invalid task id' });
-    }
+        if (!task) {
+            return res.status(404).json({
+                msg: "No task matching ID"
+            });
+        }
 
-    const updates = {};
-    if (req.body && req.body.title !== undefined) {
-        if (typeof req.body.title !== 'string' || !req.body.title.trim()) {
-            return res.status(400).json({ message: 'Task title cannot be empty' });
-        }
-        updates.title = req.body.title.trim();
-    }
-    if (req.body && req.body.description !== undefined) {
-        if (typeof req.body.description !== 'string') {
-            return res.status(400).json({ message: 'Task description must be text' });
-        }
-        updates.description = req.body.description.trim();
-    }
-    if (req.body && req.body.completed !== undefined) {
-        if (typeof req.body.completed !== 'boolean') {
-            return res.status(400).json({ message: 'Task completed must be true or false' });
-        }
-        updates.completed = req.body.completed;
-    }
-    if (Object.keys(updates).length === 0) {
-        return res.status(400).json({ message: 'Provide a task field to update' });
-    }
-
-    try {
-        const task = await Task.findByIdAndUpdate(req.params.id, updates, {
-            new: true,
-            runValidators: true,
+        res.status(200).json({
+            msg: "Task updated successfully",
+            data: task
         });
-        if (!task) {
-            return res.status(404).json({ message: 'Task not found' });
-        }
-        res.json(task);
+
     } catch (error) {
-        console.error('Could not update task:', error.message);
-        res.status(500).json({ message: 'Could not update task' });
+        next(error)
     }
 };
 
-const deleteTask = async (req, res) => {
-    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
-        return res.status(400).json({ message: 'Invalid task id' });
-    }
 
+// 5. DELETE TASK BY ID (DELETE)
+const deleteTask = async (req, res,next) => {
     try {
         const task = await Task.findByIdAndDelete(req.params.id);
+
         if (!task) {
-            return res.status(404).json({ message: 'Task not found' });
+            return res.status(404).json({
+                msg: "No task matching ID"
+            });
         }
-        res.json({ message: 'Task deleted' });
+
+        res.status(200).json({
+            msg: "Task deleted successfully",
+            data: task
+        });
+
     } catch (error) {
-        console.error('Could not delete task:', error.message);
-        res.status(500).json({ message: 'Could not delete task' });
+        next(error)
     }
 };
 
+
+// EXPORT ALL FUNCTIONS
 module.exports = {
-    getTasks,
-    getTask,
     createTask,
+    getTasks,
+    getTaskById,
     updateTask,
-    deleteTask,
+    deleteTask
 };
