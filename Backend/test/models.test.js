@@ -2,9 +2,34 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Product = require('../models/Product');
 const Task = require('../models/Task');
+const User = require('../models/User');
+
+test('User defaults to Member and normalizes email', async () => {
+    const user = new User({ email: '  MEMBER@example.com ', password: 'a-secure-password' });
+
+    assert.equal(user.email, 'member@example.com');
+    assert.equal(user.role, 'Member');
+    await user.validate();
+});
+
+test('User rejects roles outside Admin and Member', async () => {
+    const user = new User({
+        email: 'member@example.com',
+        password: 'a-secure-password',
+        role: 'Owner',
+    });
+
+    await assert.rejects(user.validate(), (error) => {
+        assert.ok(error.errors.role);
+        return true;
+    });
+});
 
 test('Task requires a title and applies default values', async () => {
-    const task = new Task({ title: '  Read a chapter  ' });
+    const task = new Task({
+        title: '  Read a chapter  ',
+        owner: new User()._id,
+    });
 
     assert.equal(task.title, 'Read a chapter');
     assert.equal(task.description, '');

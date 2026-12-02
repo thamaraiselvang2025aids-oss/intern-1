@@ -1,15 +1,17 @@
 const Task = require('../models/Task');
 
+const taskScope = (user) => user.role === 'Admin' ? {} : { owner: user.id };
+
 // 1. CREATE TASK (POST)
 const createTask = async (req, res, next) => {
     try {
-        const { title, description,status, priority } = req.body;
+        const { title, description, completed } = req.body;
 
         const task = await Task.create({
+            owner: req.user.id,
             title,
             description,
-            status,
-            priority
+            completed,
         });
 
         res.status(201).json({
@@ -24,9 +26,9 @@ const createTask = async (req, res, next) => {
 
 
 // 2. GET ALL TASKS (GET)
-const getTasks = async (req, res,next) => {
+const getTasks = async (req, res, next) => {
     try {
-        const tasks = await Task.find({});
+        const tasks = await Task.find(taskScope(req.user));
 
         res.status(200).json({ data: tasks });
 
@@ -37,9 +39,9 @@ const getTasks = async (req, res,next) => {
 
 
 // 3. GET TASK BY ID (GET)
-const getTaskById = async (req, res,next) => {
+const getTask = async (req, res, next) => {
     try {
-        const task = await Task.findById(req.params.id);
+        const task = await Task.findOne({ _id: req.params.id, ...taskScope(req.user) });
 
         if (!task) {
             return res.status(404).json({
@@ -56,11 +58,18 @@ const getTaskById = async (req, res,next) => {
 
 
 // 4. UPDATE TASK (PUT)
-const updateTask = async (req, res,next) => {
+const updateTask = async (req, res, next) => {
     try {
-        const task = await Task.findByIdAndUpdate(
-            req.params.id,
-            req.body,
+        const updates = {};
+        for (const field of ['title', 'description', 'completed']) {
+            if (Object.prototype.hasOwnProperty.call(req.body, field)) {
+                updates[field] = req.body[field];
+            }
+        }
+
+        const task = await Task.findOneAndUpdate(
+            { _id: req.params.id, ...taskScope(req.user) },
+            updates,
             {
                 new: true,
                 runValidators: true
@@ -85,9 +94,9 @@ const updateTask = async (req, res,next) => {
 
 
 // 5. DELETE TASK BY ID (DELETE)
-const deleteTask = async (req, res,next) => {
+const deleteTask = async (req, res, next) => {
     try {
-        const task = await Task.findByIdAndDelete(req.params.id);
+        const task = await Task.findOneAndDelete({ _id: req.params.id, ...taskScope(req.user) });
 
         if (!task) {
             return res.status(404).json({
@@ -110,7 +119,7 @@ const deleteTask = async (req, res,next) => {
 module.exports = {
     createTask,
     getTasks,
-    getTaskById,
+    getTask,
     updateTask,
     deleteTask
 };
