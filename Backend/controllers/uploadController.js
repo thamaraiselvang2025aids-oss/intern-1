@@ -1,4 +1,4 @@
-const cloudinary = require('../config/cloudinary');
+const cloudinary = require('../Config/cloudinary');
 
 const uploadCloudinary = async (req, res, next) => {
     try {

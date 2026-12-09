@@ -8,7 +8,7 @@ const cookieParser = require('cookie-parser');
 require('dotenv').config();
 
 const helmet = require('helmet');
-const connectDB = require('./config/db');
+const connectDB = require('./Config/db');
 app.use(cors({
     origin: process.env.CLIENT_ORIGIN || 'http://localhost:5173',
     credentials: true,
